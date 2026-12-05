@@ -1,0 +1,55 @@
+"""Regression coverage for forecast uncertainty input validation."""
+
+import unittest
+
+import numpy as np
+
+from aevum.uncertainty import Calibration
+
+
+class CalibrationTests(unittest.TestCase):
+    def setUp(self):
+        self.fitted = np.full((2, 12, 3), -4.0)
+        self.deaths = np.full_like(self.fitted, 20.0)
+        self.exposure = np.full_like(self.fitted, 1000.0)
+
+    def test_fit_rejects_invalid_counts_exposures_and_predictions(self):
+        bad_inputs = (
+            ("fitted", np.nan),
+            ("fitted", np.inf),
+            ("deaths", -1.0),
+            ("deaths", np.nan),
+            ("exposure", 0.0),
+            ("exposure", -1.0),
+            ("exposure", np.inf),
+        )
+        for name, invalid in bad_inputs:
+            with self.subTest(name=name, invalid=invalid):
+                inputs = {key: getattr(self, key).copy() for key in ("fitted", "deaths", "exposure")}
+                inputs[name][0, 0, 0] = invalid
+                with self.assertRaises(ValueError):
+                    Calibration.from_fit(**inputs)
+
+    def test_paths_reject_invalid_predictions_and_empty_horizon(self):
+        calibration = Calibration.from_fit(self.fitted, self.deaths, self.exposure)
+        for log_rate in (np.full((2, 3, 3), np.nan),
+                         np.full((2, 3, 3), np.inf),
+                         np.empty((2, 0, 3))):
+            with self.subTest(shape=log_rate.shape, first=log_rate.flat[0] if log_rate.size else None):
+                with self.assertRaises(ValueError):
+                    calibration.paths(log_rate, draws=8, seed=123)
+
+    def test_zero_deaths_still_produce_reproducible_finite_draws(self):
+        self.deaths[0, 0, 0] = 0
+        calibration = Calibration.from_fit(self.fitted, self.deaths, self.exposure)
+        draws = calibration.paths(self.fitted[:, :3, :], draws=8, seed=123)
+        self.assertEqual(draws.shape, (8, 2, 3, 3))
+        self.assertTrue(np.isfinite(draws).all())
+        self.assertTrue((draws > 0).all())
+        np.testing.assert_array_equal(
+            draws, calibration.paths(self.fitted[:, :3, :], draws=8, seed=123),
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
