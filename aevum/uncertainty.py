@@ -52,8 +52,14 @@ class Calibration:
     ) -> "Calibration":
         if fitted.shape != deaths.shape or exposure.shape != fitted.shape or fitted.ndim != 3:
             raise ValueError("calibration arrays must match by population, year and age")
-        if fitted.shape[1] < 12 or not 0 <= exposure_cv <= 0.5:
+        if 0 in fitted.shape or fitted.shape[1] < 12 or not 0 <= exposure_cv <= 0.5:
             raise ValueError("calibration history or denominator sensitivity outside supported limits")
+        if not np.isfinite(fitted).all():
+            raise ValueError("calibration requires finite fitted log rates")
+        if not np.isfinite(deaths).all() or np.any(deaths < 0):
+            raise ValueError("calibration requires finite nonnegative death counts")
+        if not np.isfinite(exposure).all() or np.any(exposure <= 0):
+            raise ValueError("calibration requires finite positive exposure")
         pseudo = np.log(np.where(deaths > 0, deaths, 0.5) / exposure)
         residual = pseudo - fitted
         innovations = np.diff(residual, axis=1)
@@ -68,6 +74,8 @@ class Calibration:
         if log_rate.ndim != 3 or not 1 <= draws <= 512 or not 1 <= block <= 12:
             raise ValueError("invalid forecast shape or draw budget")
         groups, steps, ages = log_rate.shape
+        if 0 in log_rate.shape or not np.isfinite(log_rate).all():
+            raise ValueError("forecast log rates require nonempty axes and finite values")
         if self.innovations.shape[0] != groups or self.innovations.shape[-1] != ages:
             raise ValueError("calibration and target axes differ")
         rng = np.random.default_rng(seed)
