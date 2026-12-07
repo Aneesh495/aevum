@@ -40,7 +40,7 @@ class Task:
 
 
 def protocol() -> dict:
-    return json.loads((ROOT / "config/experiment-v1.json").read_text())
+    return json.loads(((Path(__file__).resolve().parent / "resources" / "experiment-v1.json")).read_text())
 
 
 PROFILES = ("baselines", "diagnostic", "full")
@@ -236,7 +236,7 @@ def run(panel: Path, directory: Path, profile: str, resume: bool = False) -> dic
     tasks = tuple(plan(cube, profile))
     metadata = {
         "profile": profile, "panel_sha256": data_id, "commit": _git("rev-parse", "HEAD"),
-        "protocol_sha256": digest(ROOT / "config/experiment-v1.json"),
+        "protocol_sha256": digest((Path(__file__).resolve().parent / "resources" / "experiment-v1.json")),
         "tasks": [task.identity for task in tasks],
         "clean_checkout": not bool(_git("status", "--porcelain")),
     }
