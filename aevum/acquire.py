@@ -20,7 +20,7 @@ def digest(path: Path) -> str:
 
 
 def trusted_sources() -> dict:
-    return json.loads((ROOT / "config/sources.json").read_text())
+    return json.loads(((Path(__file__).resolve().parent / "resources" / "sources.json")).read_text())
 
 
 def get_source(root: Path, key: str, filename: str) -> Path:

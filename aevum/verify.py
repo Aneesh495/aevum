@@ -216,9 +216,9 @@ def verify_study(directory: Path, panel: Path, expected_commit: str) -> dict:
     metadata = read_json(directory / "STUDY.json")
     require(metadata["commit"] == source["commit"] and metadata["clean_checkout"] is True, "study source mismatch or dirty checkout")
     require(metadata["panel_sha256"] == data_id, "study uses different panel bytes")
-    require(metadata["protocol_sha256"] == digest(ROOT / "config/experiment-v1.json"), "study protocol mismatch")
+    require(metadata["protocol_sha256"] == digest((Path(__file__).resolve().parent / "resources" / "experiment-v1.json")), "study protocol mismatch")
     require(metadata["profile"] == "full", "diagnostic studies cannot satisfy full acceptance")
-    cfg = read_json(ROOT / "config/experiment-v1.json")
+    cfg = read_json((Path(__file__).resolve().parent / "resources" / "experiment-v1.json"))
     baseline_families = ("lee_carter", "count_trend", "apc", "coherent")
     learned_families = ("structured", "state_space")
     expected_tasks = {
