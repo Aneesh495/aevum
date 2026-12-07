@@ -17,7 +17,7 @@ SUFFIX = "_Medium_1950-2023.csv.gz"
 
 
 def frame() -> tuple[dict[str, str], int, int]:
-    config = json.loads((ROOT / "config/wpp-cohort.json").read_text())
+    config = json.loads(((Path(__file__).resolve().parent / "resources" / "wpp-cohort.json")).read_text())
     regions = {
         country: region for region, countries in config["regions"].items() for country in countries
     }
