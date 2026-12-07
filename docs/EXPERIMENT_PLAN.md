@@ -1,6 +1,6 @@
 # Frozen experiment protocol v1
 
-The panel and study frame are fixed in [source receipts](../config/sources.json), the [WPP frame](../config/wpp-cohort.json), and the [run matrix](../config/experiment-v1.json). Comparisons use WPP 2024 retrospective estimates and the same historical outcome definition on every model. A forecast origin cuts the event calendar. Since the complete release was published after every origin, none of these are historical-vintage forecasts.
+The panel and study frame are fixed in [source receipts](../aevum/resources/sources.json), the [WPP frame](../aevum/resources/wpp-cohort.json), and the [run matrix](../aevum/resources/experiment-v1.json). Comparisons use WPP 2024 retrospective estimates and the same historical outcome definition on every model. A forecast origin cuts the event calendar. Since the complete release was published after every origin, none of these are historical-vintage forecasts.
 
 ## Registered hypotheses
 
