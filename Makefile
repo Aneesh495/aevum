@@ -18,7 +18,7 @@ bootstrap:
 	uv sync --locked
 
 acquire:
-	python3.13 -m aevum.acquire $(SOURCE)
+	$(PY) -m aevum.acquire $(SOURCE)
 
 data:
 	$(PY) -m aevum.wpp
