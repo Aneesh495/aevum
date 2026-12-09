@@ -73,11 +73,11 @@ web:
 	cd web && npm run build
 
 serve: build web
-	$(THREADS) $(PY) -m aevum.dashboard --port $(PORT) $(if $(CHECKPOINT),--checkpoint $(CHECKPOINT))
+	$(THREADS) $(PY) -m aevum.dashboard --port $(PORT) $(if $(CHECKPOINT),--checkpoint "$(CHECKPOINT)")
 
 .PHONY: forecast synthetic-recovery
 forecast: build
-	$(THREADS) $(PY) -m aevum.forecast predict --checkpoint $(if $(CHECKPOINT),$(CHECKPOINT),evidence/$(RUN_ID)-checkpoint.pt) --out evidence/$(RUN_ID)-forecast.json
+	$(THREADS) $(PY) -m aevum.forecast predict --checkpoint "$(if $(CHECKPOINT),$(CHECKPOINT),evidence/$(RUN_ID)-checkpoint.pt)" --out "evidence/$(RUN_ID)-forecast.json"
 
 synthetic-recovery:
 	$(THREADS) $(PY) -m aevum.recovery --out evidence/$(RUN_ID)-recovery.jsonl
