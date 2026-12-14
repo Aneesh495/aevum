@@ -51,8 +51,17 @@ function option(select: HTMLSelectElement, value: string, label: string) {
 
 async function read<T>(path: string, query: Record<string, string>, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${path}?${new URLSearchParams(query)}`, { signal });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw new Error(response.ok ? `Invalid response from ${path}.` : `HTTP ${response.status} while loading ${path}.`);
+  }
+  if (!response.ok) {
+    const detail = result && typeof result === "object" && "error" in result ? result.error : null;
+    throw new Error(typeof detail === "string" && detail.trim() ? detail : `HTTP ${response.status} while loading ${path}.`);
+  }
   return result as T;
 }
 
