@@ -48,3 +48,50 @@ test("dashboard explains document responses and preserves API error messages", a
     await browser.close();
   }
 });
+
+test("a partial panel starts with valid populations and the latest available year", async () => {
+  const browser = await chromium.launch(process.env.CHROMIUM ? {
+    executablePath: process.env.CHROMIUM,
+  } : {});
+  try {
+    for (const scenario of [
+      { countries: [{ code: "FRA", name: "France" }, { code: "DEU", name: "Germany" }],
+        years: [2020, 2018, 2019], expected: { left: "FRA", right: "DEU", year: "2020" } },
+      { countries: [{ code: "USA", name: "United States" }], years: [2017],
+        expected: { left: "USA", right: "USA", year: "2017" } },
+      { countries: [], years: [], expected: null },
+    ]) {
+      const origin = "http://127.0.0.1:4175";
+      const page = await browser.newPage();
+      const comparisons = [];
+      try {
+        await page.route("**/*", async route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== origin) return route.abort();
+          if (url.pathname === "/api/catalogue") return route.fulfill({ json: {
+            countries: scenario.countries, years: scenario.years, cause_countries: [], error_models: [],
+          } });
+          if (url.pathname === "/api/compare") {
+            comparisons.push(Object.fromEntries(url.searchParams));
+            return route.fulfill({ status: 400, json: { error: "Comparison fixture reached." } });
+          }
+          const assets = {
+            "/": ["index.html", "text/html"], "/app.js": ["dist/app.js", "text/javascript"],
+            "/style.css": ["style.css", "text/css"],
+          };
+          const asset = assets[url.pathname];
+          if (!asset) return route.fulfill({ status: 404 });
+          return route.fulfill({ body: await readFile(join(root, asset[0])), contentType: asset[1] });
+        });
+        await page.goto(origin);
+        const expected = scenario.expected ? "Comparison fixture reached."
+          : "No historical populations or years are available in this panel.";
+        await page.waitForFunction(text => document.querySelector("#notice")?.textContent === text, expected);
+        if (scenario.expected) {
+          assert.equal(comparisons.length, 1);
+          for (const [key, value] of Object.entries(scenario.expected)) assert.equal(comparisons[0][key], value);
+        } else assert.deepEqual(comparisons, []);
+      } finally { await page.close(); }
+    }
+  } finally { await browser.close(); }
+});
