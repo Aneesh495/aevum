@@ -226,10 +226,15 @@ async function loadPeriod() {
   cohortRequest?.abort();
   const request = new AbortController();
   periodRequest = request;
-  notice.textContent = "Loading period comparison…";
   byId<HTMLButtonElement>("export").disabled = true;
+  const query = selection();
+  if (!query.left || !query.right || !query.year) {
+    notice.textContent = "No historical populations or years are available in this panel.";
+    return;
+  }
+  notice.textContent = "Loading period comparison…";
   try {
-    const result = await read<Comparison>("/api/compare", selection(), request.signal);
+    const result = await read<Comparison>("/api/compare", query, request.signal);
     if (request.signal.aborted) return;
     render(result);
     byId<HTMLButtonElement>("export").disabled = false;
@@ -386,9 +391,15 @@ async function start() {
     option(controls.right, country.code, country.name);
   }
   for (const year of [...catalogue.years].reverse()) option(controls.year, String(year), String(year));
-  controls.left.value = "JPN";
-  controls.right.value = "USA";
-  controls.year.value = "2021";
+  const codes = catalogue.countries.map(country => country.code);
+  const left = codes.includes("JPN") ? "JPN" : codes[0] ?? "";
+  const right = codes.includes("USA") && left !== "USA"
+    ? "USA"
+    : codes.find(code => code !== left) ?? left;
+  controls.left.value = left;
+  controls.right.value = right;
+  controls.year.value = catalogue.years.includes(2021) ? "2021"
+    : catalogue.years.length ? String(Math.max(...catalogue.years)) : "";
   try {
     const saved = JSON.parse(localStorage.getItem("aevum.period.v1") ?? "{}");
     for (const [name, field] of Object.entries(controls)) {
