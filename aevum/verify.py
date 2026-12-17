@@ -108,6 +108,7 @@ def verify_table(rows: list[dict]) -> None:
 
 
 def verify_stress(path: Path, *, count: int = 10_000) -> None:
+    require(type(count) is int and count > 0, "stress table count must be a positive integer")
     require(path.is_file() and not path.is_symlink() and path.stat().st_size < 500_000_000, "invalid stress output")
     seen = 0
     with path.open() as handle:
