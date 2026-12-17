@@ -59,7 +59,12 @@ def _download(url: str, dest: Path, expected: str, limit: int) -> None:
             os.fsync(handle.fileno())
         if checksum.hexdigest() != expected:
             raise ValueError(f"SHA-256 mismatch for {dest.name}")
-        stage.replace(dest)
+        try:
+            # Publish without replacing a file created by another process.
+            os.link(stage, dest)
+        except FileExistsError:
+            if not dest.is_file() or dest.stat().st_size > limit or digest(dest) != expected:
+                raise ValueError(f"{dest} differs from the pinned bytes; move it aside to reacquire") from None
     finally:
         if stage is not None:
             stage.unlink(missing_ok=True)
