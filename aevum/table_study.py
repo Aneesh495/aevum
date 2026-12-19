@@ -14,6 +14,7 @@ from .ages import abridged, complete
 from .lifetable import life_table
 from .study import protocol
 from .wpp import PREFIX, SUFFIX, connection, frame
+from .cli_errors import run_cli
 
 
 def reference(raw: Path, output: Path) -> dict:
@@ -155,23 +156,26 @@ def schedule_tables(panel: Path, output: Path) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    subs = parser.add_subparsers(dest="action", required=True)
-    tables = subs.add_parser("tables")
-    tables.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
-    tables.add_argument("--out", type=Path, required=True)
-    reference_cli = subs.add_parser("reference")
-    reference_cli.add_argument("--raw", type=Path, default=Path("data/raw"))
-    reference_cli.add_argument("--out", type=Path, required=True)
-    stress_cli = subs.add_parser("stress")
-    stress_cli.add_argument("--out", type=Path, required=True)
-    stress_cli.add_argument("--tables", type=int, default=10_000)
-    args = parser.parse_args()
-    if args.action == "reference":
-        summary = reference(args.raw, args.out)
-        print(json.dumps({k: v for k, v in summary.items() if k != "failures"}, allow_nan=False))
-        raise SystemExit(int(summary["failed"] > 0 or summary["compared_tables"] < 100))
-    if args.action == "stress":
-        stress(args.out, args.tables)
-    else:
-        print(json.dumps(schedule_tables(args.panel, args.out), allow_nan=False))
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        subs = parser.add_subparsers(dest="action", required=True)
+        tables = subs.add_parser("tables")
+        tables.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
+        tables.add_argument("--out", type=Path, required=True)
+        reference_cli = subs.add_parser("reference")
+        reference_cli.add_argument("--raw", type=Path, default=Path("data/raw"))
+        reference_cli.add_argument("--out", type=Path, required=True)
+        stress_cli = subs.add_parser("stress")
+        stress_cli.add_argument("--out", type=Path, required=True)
+        stress_cli.add_argument("--tables", type=int, default=10_000)
+        args = parser.parse_args()
+        if args.action == "reference":
+            summary = reference(args.raw, args.out)
+            print(json.dumps({k: v for k, v in summary.items() if k != "failures"}, allow_nan=False))
+            raise SystemExit(int(summary["failed"] > 0 or summary["compared_tables"] < 100))
+        if args.action == "stress":
+            stress(args.out, args.tables)
+        else:
+            print(json.dumps(schedule_tables(args.panel, args.out), allow_nan=False))
+
+    run_cli(cli)

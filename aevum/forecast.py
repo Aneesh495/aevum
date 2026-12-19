@@ -13,6 +13,7 @@ from .learned import TrainingSpec, fit, load, predict
 from .study import json_atomic, protocol
 from .uncertainty import Calibration, LEVELS, expectancy, interval, survival
 from .wpp import connection
+from .cli_errors import run_cli
 
 
 def train_checkpoint(panel: Path, checkpoint: Path, family: str, seed: int, origin: int) -> dict:
@@ -72,22 +73,25 @@ def export(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("fit", "predict"))
-    parser.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
-    parser.add_argument("--checkpoint", required=True, type=Path)
-    parser.add_argument("--family", choices=("structured", "state_space"), default="structured")
-    parser.add_argument("--seed", type=int, default=731)
-    parser.add_argument("--origin", type=int, default=2023)
-    parser.add_argument("--out", type=Path, default=Path("evidence/forecast.json"))
-    parser.add_argument("--countries", nargs="+", default=["JPN", "USA"])
-    parser.add_argument("--horizon", type=int, default=20)
-    parser.add_argument("--birth", type=int)
-    parser.add_argument("--attained-age", type=int, default=0)
-    args = parser.parse_args()
-    if args.action == "fit":
-        if args.checkpoint.exists():
-            parser.error("checkpoint exists; use a new filename")
-        train_checkpoint(args.panel, args.checkpoint, args.family, args.seed, args.origin)
-    else:
-        export(args.panel, args.checkpoint, args.out, args.countries, args.horizon, args.birth, args.attained_age)
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("action", choices=("fit", "predict"))
+        parser.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
+        parser.add_argument("--checkpoint", required=True, type=Path)
+        parser.add_argument("--family", choices=("structured", "state_space"), default="structured")
+        parser.add_argument("--seed", type=int, default=731)
+        parser.add_argument("--origin", type=int, default=2023)
+        parser.add_argument("--out", type=Path, default=Path("evidence/forecast.json"))
+        parser.add_argument("--countries", nargs="+", default=["JPN", "USA"])
+        parser.add_argument("--horizon", type=int, default=20)
+        parser.add_argument("--birth", type=int)
+        parser.add_argument("--attained-age", type=int, default=0)
+        args = parser.parse_args()
+        if args.action == "fit":
+            if args.checkpoint.exists():
+                parser.error("checkpoint exists; use a new filename")
+            train_checkpoint(args.panel, args.checkpoint, args.family, args.seed, args.origin)
+        else:
+            export(args.panel, args.checkpoint, args.out, args.countries, args.horizon, args.birth, args.attained_age)
+
+    run_cli(cli)

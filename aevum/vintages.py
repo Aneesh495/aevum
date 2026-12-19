@@ -15,6 +15,7 @@ from .cube import load_wpp
 from .study import json_atomic
 from .uncertainty import expectancy
 from .wpp import connection, stage_pair
+from .cli_errors import run_cli
 
 OLDER = "WPP2022-original"
 CUTOFF = 2021
@@ -99,9 +100,12 @@ def compare(raw: Path, panel: Path, output: Path) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--raw", type=Path, default=Path("data/raw"))
-    parser.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    print(json.dumps(compare(args.raw, args.panel, args.out), allow_nan=False))
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--raw", type=Path, default=Path("data/raw"))
+        parser.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
+        parser.add_argument("--out", type=Path, required=True)
+        args = parser.parse_args()
+        print(json.dumps(compare(args.raw, args.panel, args.out), allow_nan=False))
+
+    run_cli(cli)

@@ -20,6 +20,7 @@ from .lifetable import life_table
 from .study import json_atomic
 from .who import FIRST_YEAR, LAST_YEAR
 from .wpp import connection
+from .cli_errors import run_cli
 
 GEOGRAPHIC_EXCLUSIONS = ("Cyprus", "Georgia", "Republic of Moldova", "Russian Federation", "Serbia", "Singapore", "Mauritius")
 ALIASES = {"Czech Republic": "Czechia", "Republic of Korea": "Republic of Korea",
@@ -178,9 +179,12 @@ def analyze(panel: Path, raw: Path, out: Path) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--panel", type=Path, default=Path("data/who.parquet"))
-    parser.add_argument("--raw", type=Path, default=Path("data/raw"))
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    print(json.dumps(analyze(args.panel, args.raw, args.out), allow_nan=False))
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--panel", type=Path, default=Path("data/who.parquet"))
+        parser.add_argument("--raw", type=Path, default=Path("data/raw"))
+        parser.add_argument("--out", type=Path, required=True)
+        args = parser.parse_args()
+        print(json.dumps(analyze(args.panel, args.raw, args.out), allow_nan=False))
+
+    run_cli(cli)

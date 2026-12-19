@@ -13,6 +13,7 @@ from .lifetable import life_table
 from .simulate import generate
 from .study import _git, json_atomic
 from .verify import manifest_files, source_manifest
+from .cli_errors import run_cli
 
 
 def write_bundle(directory: Path) -> str:
@@ -79,11 +80,14 @@ def controls(directory: Path, output: Path, commit: str) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("directory", type=Path)
-    parser.add_argument("--controls", type=Path)
-    args = parser.parse_args()
-    commit = write_bundle(args.directory)
-    subprocess.run([sys.executable, "-m", "aevum.verify", "demo", str(args.directory), "--expected-commit", commit], check=True)
-    if args.controls is not None:
-        controls(args.directory, args.controls, commit)
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("directory", type=Path)
+        parser.add_argument("--controls", type=Path)
+        args = parser.parse_args()
+        commit = write_bundle(args.directory)
+        subprocess.run([sys.executable, "-m", "aevum.verify", "demo", str(args.directory), "--expected-commit", commit], check=True)
+        if args.controls is not None:
+            controls(args.directory, args.controls, commit)
+
+    run_cli(cli)

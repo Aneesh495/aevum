@@ -21,6 +21,7 @@ from . import baselines, learned
 from .acquire import ROOT, digest
 from .cube import Cube, Population, load_wpp
 from .uncertainty import Calibration, LEVELS, expectancy, interval, interval_score, weighted_interval_score
+from .cli_errors import run_cli
 
 
 @dataclass(frozen=True)
@@ -288,14 +289,17 @@ def run(panel: Path, directory: Path, profile: str, resume: bool = False) -> dic
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
-    parser.add_argument("--profile", choices=PROFILES, required=True)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--resume", action="store_true")
-    args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9._-]{1,96}", args.out.name):
-        parser.error("invalid run identifier")
-    summary = run(args.panel, args.out, args.profile, args.resume)
-    print(json.dumps(summary, allow_nan=False))
-    raise SystemExit(int(bool(summary["failures"])))
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--panel", type=Path, default=Path("data/wpp.parquet"))
+        parser.add_argument("--profile", choices=PROFILES, required=True)
+        parser.add_argument("--out", type=Path, required=True)
+        parser.add_argument("--resume", action="store_true")
+        args = parser.parse_args()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,96}", args.out.name):
+            parser.error("invalid run identifier")
+        summary = run(args.panel, args.out, args.profile, args.resume)
+        print(json.dumps(summary, allow_nan=False))
+        raise SystemExit(int(bool(summary["failures"])))
+
+    run_cli(cli)
