@@ -10,6 +10,7 @@ from .baselines import predict
 from .simulate import generate
 from .study import protocol
 from .uncertainty import Calibration, expectancy, interval, weighted_interval_score
+from .cli_errors import run_cli
 
 
 def recover(seed: int, misspecified: bool) -> dict:
@@ -52,13 +53,16 @@ def recover(seed: int, misspecified: bool) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--cases", type=int, default=protocol()["synthetic_cases"])
-    args = parser.parse_args()
-    if not 2 <= args.cases <= 500:
-        parser.error("case count must be between 2 and 500")
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("x") as handle:
-        for i in range(args.cases):
-            handle.write(json.dumps(recover(30100 + i, i % 2 == 1), allow_nan=False) + "\n")
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("--out", type=Path, required=True)
+        parser.add_argument("--cases", type=int, default=protocol()["synthetic_cases"])
+        args = parser.parse_args()
+        if not 2 <= args.cases <= 500:
+            parser.error("case count must be between 2 and 500")
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        with args.out.open("x") as handle:
+            for i in range(args.cases):
+                handle.write(json.dumps(recover(30100 + i, i % 2 == 1), allow_nan=False) + "\n")
+
+    run_cli(cli)

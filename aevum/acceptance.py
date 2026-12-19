@@ -17,6 +17,7 @@ from .acquire import ROOT, digest, trusted_sources
 from .publication import RESEARCH, matches, verify_publication
 from .study import _git, json_atomic
 from .verify import read_json, require, source_manifest, verify_manifest, manifest_files
+from .cli_errors import run_cli
 
 DIAGNOSTIC_STEPS = ("build", "tests", "demo", "stress", "stress-verification")
 FULL_STEPS = DIAGNOSTIC_STEPS + (
@@ -225,33 +226,36 @@ def verify_candidate(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("run", "verify"))
-    parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--raw", type=Path, default=Path("data/raw"))
-    parser.add_argument("--profile", choices=("diagnostic", "full"), default="diagnostic")
-    parser.add_argument("--expected-commit")
-    parser.add_argument("--release-review", type=Path)
-    parser.add_argument("--release-review-sha256")
-    parser.add_argument("--candidate", action="store_true", help="verify completed evidence without certifying all research gates")
-    args = parser.parse_args()
-    if not re.fullmatch(r"[A-Za-z0-9._-]{1,96}", args.out.name):
-        parser.error("invalid evidence identity")
-    if args.action == "run":
-        result = execute(args.out, args.raw, args.profile)
+    def cli() -> None:
+        parser = argparse.ArgumentParser(description=__doc__)
+        parser.add_argument("action", choices=("run", "verify"))
+        parser.add_argument("--out", type=Path, required=True)
+        parser.add_argument("--raw", type=Path, default=Path("data/raw"))
+        parser.add_argument("--profile", choices=("diagnostic", "full"), default="diagnostic")
+        parser.add_argument("--expected-commit")
+        parser.add_argument("--release-review", type=Path)
+        parser.add_argument("--release-review-sha256")
+        parser.add_argument("--candidate", action="store_true", help="verify completed evidence without certifying all research gates")
+        args = parser.parse_args()
+        if not re.fullmatch(r"[A-Za-z0-9._-]{1,96}", args.out.name):
+            parser.error("invalid evidence identity")
+        if args.action == "run":
+            result = execute(args.out, args.raw, args.profile)
+            print(json.dumps(result, sort_keys=True))
+            raise SystemExit(int(bool(result["failed_steps"]) or args.profile == "full" and not result["full_pass"]))
+        if not args.expected_commit:
+            parser.error("--expected-commit is required for verification")
+        if bool(args.release_review) != bool(args.release_review_sha256):
+            parser.error("supply both --release-review and its independently trusted SHA-256")
+        release_review = (args.release_review, args.release_review_sha256) if args.release_review else None
+        try:
+            result = verify_candidate(args.out, args.expected_commit, release_review=release_review)
+        except (ArithmeticError, OSError, ValueError, TypeError, KeyError) as exc:
+            parser.exit(1, f"Verification failed: {exc}\n")
         print(json.dumps(result, sort_keys=True))
-        raise SystemExit(int(bool(result["failed_steps"]) or args.profile == "full" and not result["full_pass"]))
-    if not args.expected_commit:
-        parser.error("--expected-commit is required for verification")
-    if bool(args.release_review) != bool(args.release_review_sha256):
-        parser.error("supply both --release-review and its independently trusted SHA-256")
-    release_review = (args.release_review, args.release_review_sha256) if args.release_review else None
-    try:
-        result = verify_candidate(args.out, args.expected_commit, release_review=release_review)
-    except (ArithmeticError, OSError, ValueError, TypeError, KeyError) as exc:
-        parser.exit(1, f"Verification failed: {exc}\n")
-    print(json.dumps(result, sort_keys=True))
-    if result["profile"] == "full" and not args.candidate and not result["full_acceptance"]:
-        blockers = ", ".join(f"{gate} {item['status']}" for gate, item in result["gates"].items()
-                             if item["status"] != "passed")
-        parser.exit(1, f"Full acceptance blocked by {blockers}.\n")
+        if result["profile"] == "full" and not args.candidate and not result["full_acceptance"]:
+            blockers = ", ".join(f"{gate} {item['status']}" for gate, item in result["gates"].items()
+                                 if item["status"] != "passed")
+            parser.exit(1, f"Full acceptance blocked by {blockers}.\n")
+
+    run_cli(cli)
