@@ -4,6 +4,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from math import isfinite
+from numbers import Real
 import re
 
 from .ages import Age
@@ -42,6 +43,15 @@ class Sex(StrEnum):
     MALE = "male"
     BOTH = "both"
     UNKNOWN = "unknown"
+
+
+def _finite_amount(value: object) -> bool:
+    if isinstance(value, bool) or not isinstance(value, Real):
+        return False
+    try:
+        return isfinite(value) and value >= 0
+    except OverflowError:
+        return False
 
 
 def _identifier(value: str) -> bool:
@@ -117,7 +127,7 @@ class Deaths:
         if not isinstance(self.availability, Availability) or not _identifier(self.cause):
             raise ValueError("invalid reporting status or cause identity")
         if self.availability == Availability.REPORTED:
-            if self.count is None or not isfinite(self.count) or self.count < 0:
+            if not _finite_amount(self.count):
                 raise ValueError("reported death counts must be nonnegative and finite")
             if self.status == Status.OBSERVED and self.count != int(self.count):
                 raise ValueError("vital-registration deaths require integer counts")
@@ -135,7 +145,7 @@ class Exposure:
     def __post_init__(self) -> None:
         if not isinstance(self.unit, Unit):
             raise ValueError("unsupported exposure unit")
-        if not isfinite(self.amount) or self.amount < 0:
+        if not _finite_amount(self.amount):
             raise ValueError("exposure must be finite and nonnegative")
         if self.cell.age is None or self.cell.sex == Sex.UNKNOWN:
             raise ValueError("exposure requires known age and sex")
