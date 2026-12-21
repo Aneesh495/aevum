@@ -18,6 +18,17 @@ class PanelTests(unittest.TestCase):
         )
         self.exposure = Exposure(self.cell, self.release, Unit.PERSON_YEARS, 80.0)
 
+
+    def test_non_numeric_count_and_exposure_rejected_as_value_errors(self):
+        for value in (True, False, "4", complex(4, 0)):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, "reported death counts"):
+                    replace(self.count, count=value)
+                with self.assertRaisesRegex(ValueError, "exposure must be"):
+                    replace(self.exposure, amount=value)
+        self.assertEqual(replace(self.count, count=4).count, 4)
+        self.assertEqual(replace(self.exposure, amount=4.5).amount, 4.5)
+
     def test_zero_is_distinct_from_missing_and_suppression(self):
         self.assertEqual(Observation(self.count, self.exposure).rate(), 0)
         for availability in (Availability.MISSING, Availability.SUPPRESSED):
