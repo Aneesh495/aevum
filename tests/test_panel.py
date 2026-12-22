@@ -2,7 +2,7 @@ from dataclasses import replace
 import unittest
 
 from aevum.ages import Age
-from aevum.cohort import diagonal
+from aevum.cohort import CohortTrace, diagonal
 from aevum.panel import (
     Availability, Cell, Deaths, Exposure, Observation, Quality, Release, Sex,
     Status, Unit, eligible_outcome, join_counts,
@@ -64,3 +64,16 @@ class PanelTests(unittest.TestCase):
         self.assertEqual([(step.year, step.rate) for step in trace.steps], [(2000, 0), (2001, None), (2002, None)])
         with self.assertRaisesRegex(ValueError, "unbroken"):
             trace.table()
+
+    def test_cohort_requires_integral_calendar_and_age(self):
+        args = dict(territory="EXA", geography="v1", coverage="national",
+                    sex=Sex.FEMALE, release=self.release, birth_year=2000, terminal_age=2)
+        for change in ({"birth_year": 2000.0}, {"terminal_age": True}, {"terminal_age": 2.0}):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "birth year or terminal age"):
+                diagonal([], **{**args, **change})
+        trace = diagonal([], **args)
+        self.assertEqual([step.year for step in trace.steps], [2000, 2001, 2002])
+
+    def test_empty_cohort_cannot_return_expectancy(self):
+        with self.assertRaisesRegex(ValueError, "unbroken"):
+            CohortTrace(2000, ()).table()
