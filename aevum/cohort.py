@@ -23,7 +23,7 @@ class CohortTrace:
     steps: tuple[CohortStep, ...]
 
     def table(self) -> tuple[LifeRow, ...]:
-        if self.steps[-1].age.end is not None or any(step.rate is None for step in self.steps):
+        if not self.steps or self.steps[-1].age.end is not None or any(step.rate is None for step in self.steps):
             raise ValueError("cohort expectancy requires an unbroken diagonal and a supported tail")
         return life_table(
             [step.age for step in self.steps],
@@ -43,7 +43,8 @@ def diagonal(
     terminal_age: int,
     allow_forecast: bool = False,
 ) -> CohortTrace:
-    if not 1800 <= birth_year <= 2300 or not 1 <= terminal_age <= 150:
+    if (type(birth_year) is not int or not 1800 <= birth_year <= 2300
+            or type(terminal_age) is not int or not 1 <= terminal_age <= 150):
         raise ValueError("birth year or terminal age outside supported domain")
     cells = {}
     for row in rows:
