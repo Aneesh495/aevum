@@ -36,7 +36,7 @@ def _download(url: str, dest: Path, expected: str, limit: int) -> None:
     if not re.fullmatch(r"[a-z0-9._-]+", dest.name, re.IGNORECASE):
         raise ValueError("invalid source filename")
     if dest.exists():
-        if dest.stat().st_size <= limit and digest(dest) == expected:
+        if dest.is_file() and dest.stat().st_size <= limit and digest(dest) == expected:
             return
         raise ValueError(f"{dest} differs from the pinned bytes; move it aside to reacquire")
     dest.parent.mkdir(parents=True, exist_ok=True)
