@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,8 +13,9 @@ for path in [ROOT / "README.md", *sorted((ROOT / "docs").rglob("*.md"))]:
     if "\N{EM DASH}" in body:
         failures.append(f"{path.relative_to(ROOT)} contains a forbidden punctuation character")
     for url in links.findall(body):
-        local = url.split("#")[0]
-        if local and "://" not in local and not (path.parent / local).is_file():
+        parsed = urlsplit(url)
+        local = unquote(parsed.path)
+        if local and not parsed.scheme and not parsed.netloc and not (path.parent / local).is_file():
             failures.append(f"{path.relative_to(ROOT)} has a broken link to {url}")
 for source in (ROOT / "docs/diagrams").glob("*.dot"):
     target = source.with_suffix(".svg")
