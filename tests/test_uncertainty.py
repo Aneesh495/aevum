@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from aevum.uncertainty import Calibration
+from aevum.uncertainty import Calibration, interval_score, weighted_interval_score
 
 
 class CalibrationTests(unittest.TestCase):
@@ -49,6 +49,27 @@ class CalibrationTests(unittest.TestCase):
         np.testing.assert_array_equal(
             draws, calibration.paths(self.fitted[:, :3, :], draws=8, seed=123),
         )
+
+
+class IntervalScoreTests(unittest.TestCase):
+    def test_rejects_broadcasted_or_empty_outcomes(self):
+        low, high = np.zeros((2, 3)), np.ones((2, 3))
+        for truth in (np.zeros((3,)), np.zeros((2, 1))):
+            with self.subTest(shape=truth.shape, metric="interval"):
+                with self.assertRaises(ValueError):
+                    interval_score(low, high, truth, 0.8)
+            with self.subTest(shape=truth.shape, metric="weighted"):
+                with self.assertRaises(ValueError):
+                    weighted_interval_score(np.zeros((5, 2, 3)), truth)
+        with self.assertRaises(ValueError):
+            weighted_interval_score(np.empty((0, 2)), np.zeros(2))
+        with self.assertRaises(ValueError):
+            interval_score(np.empty(0), np.empty(0), np.empty(0), 0.8)
+
+    def test_matching_scalar_and_multiaxis_support(self):
+        self.assertEqual(interval_score(np.array(1.), np.array(3.), np.array(4.), 0.5), 6.)
+        draws = np.ones((5, 2, 3))
+        np.testing.assert_array_equal(weighted_interval_score(draws, np.ones((2, 3))), np.zeros((2, 3)))
 
 
 if __name__ == "__main__":

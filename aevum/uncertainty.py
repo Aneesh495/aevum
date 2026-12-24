@@ -1,11 +1,12 @@
 """Dependence-preserving forecast uncertainty and interval scoring."""
 
 from dataclasses import dataclass
+from numpy.typing import NDArray
 
 import numpy as np
 
 from .ages import Age, validate_grid
-from .cube import Float
+Float = NDArray[np.float64]
 
 LEVELS = (0.50, 0.80, 0.95)
 
@@ -99,6 +100,8 @@ def interval(values: Float, level: float) -> tuple[Float, Float]:
 
 
 def interval_score(low: Float, high: Float, truth: Float, level: float) -> Float:
+    if low.shape != high.shape or low.shape != truth.shape or truth.size == 0:
+        raise ValueError("interval bounds and outcomes must have identical nonempty support")
     if not np.isfinite(low).all() or not np.isfinite(high).all() or not np.isfinite(truth).all():
         raise ValueError("interval scores require finite outcomes and bounds")
     if np.any(low > high) or not 0 < level < 1:
@@ -108,6 +111,10 @@ def interval_score(low: Float, high: Float, truth: Float, level: float) -> Float
 
 
 def weighted_interval_score(draws: Float, truth: Float) -> Float:
+    if draws.ndim < 1 or draws.shape[0] == 0 or draws.shape[1:] != truth.shape or truth.size == 0:
+        raise ValueError("predictive draws and outcomes must have identical nonempty support")
+    if not np.isfinite(draws).all() or not np.isfinite(truth).all():
+        raise ValueError("interval scores require finite draws and outcomes")
     median = np.median(draws, axis=0)
     value = 0.5 * np.abs(median - truth)
     for level in LEVELS:
