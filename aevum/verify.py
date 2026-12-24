@@ -129,6 +129,25 @@ def _quantile(sorted_samples: list[float], probability: float) -> float:
     return sorted_samples[low] + (x - low) * (sorted_samples[high] - sorted_samples[low])
 
 
+def verify_rate_floor(actual, predicted, diagnostic) -> None:
+    require(type(diagnostic) is dict and set(diagnostic) == {
+        "floored_positive_rates", "zero_rates", "unfloored_positive_log_rmse"
+    }, "invalid log rate floor diagnostic")
+    require(type(diagnostic["floored_positive_rates"]) is int and type(diagnostic["zero_rates"]) is int,
+            "rate floor supports must be integers")
+    rates = list(zip(actual,predicted,strict=True))
+    require(rates and all(isfinite(a) and isfinite(p) and a >= 0 and p > 0 for a,p in rates),
+            "invalid log rate diagnostic inputs")
+    errors = [(log(a)-log(p))**2 for a,p in rates if a > 0]
+    require(diagnostic["floored_positive_rates"] == sum(0 < a < 1e-12 for a,_ in rates)
+            and diagnostic["zero_rates"] == sum(a == 0 for a,_ in rates), "rate floor support mismatch")
+    if errors:
+        close(diagnostic["unfloored_positive_log_rmse"], (fsum(errors)/len(errors))**0.5,
+              "unfloored positive log RMSE")
+    else:
+        require(diagnostic["unfloored_positive_log_rmse"] is None, "missing positive rate support")
+
+
 def verify_scoring(row: dict, widths: list[int | None], expected_rates, expected_exposure: float, draw_count: int) -> None:
     require(row["status"] == "historical_model_estimate" and row["vintage"] == VINTAGE
             and row["year"] <= LAST_HISTORICAL, "projection or unknown vintage used as outcome")
@@ -143,6 +162,9 @@ def verify_scoring(row: dict, widths: list[int | None], expected_rates, expected
     close(row["actual_e0"], actual, "actual e0")
     lr = fsum((log(max(m, 1e-12)) - log(p)) ** 2 for m, p in zip(row["actual_rates"], row["predicted_rates"]))
     close(row["log_rmse"], (lr / len(widths)) ** 0.5, "rate log RMSE")
+    # Previously generated evidence predates this optional diagnostic.
+    if "rate_floor_diagnostic" in row:
+        verify_rate_floor(row["actual_rates"],row["predicted_rates"],row["rate_floor_diagnostic"])
     samples = sorted(row["e0_draws"])
     require(len(samples) == draw_count and all(isfinite(x) and x > 0 for x in samples), "invalid prediction draws")
     wis = 0.5 * abs(_quantile(samples, 0.5) - actual)

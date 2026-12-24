@@ -22,6 +22,7 @@ from .acquire import ROOT, digest
 from .cube import Cube, Population, load_wpp
 from .uncertainty import Calibration, LEVELS, expectancy, interval, interval_score, weighted_interval_score
 from .cli_errors import run_cli
+from .score_diagnostics import positive_rate_log_diagnostics
 
 
 @dataclass(frozen=True)
@@ -157,6 +158,7 @@ def _score(
                 "exposure_person_years": float(exposures[i, j]),
                 "sparse": bool(exposures[i, j] < 3_000_000), "shock": endpoint in (2020, 2021),
                 "wis": float(weighted[i, j]), "log_rmse": float(log_rmse[i, j]),
+                "rate_floor_diagnostic": positive_rate_log_diagnostics(truth[i,j], predicted[i,j]),
                 "e0_draws": sampled_e0[:, i, j].tolist(), "intervals": bounds,
             })
     return rows
