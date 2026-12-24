@@ -97,3 +97,13 @@ class VectorizedInputContractTests(unittest.TestCase):
                     reader(ages,bad)
         with self.assertRaises(ValueError):
             interval(np.array(1.),.95)
+
+class CalibrationCalendarBlockTests(unittest.TestCase):
+    def test_requested_block_longer_than_history_does_not_repeat_boundary_inside_block(self):
+        # Eleven annual transitions are supported by a twelve-year calibration.
+        # A requested 12-step block must be clipped to 11, not wrap inside it.
+        innovations = np.arange(1,12,dtype=float).reshape(1,11,1) * 0.001
+        calibration = Calibration(innovations,np.zeros((1,1)),0.0)
+        paths = calibration.paths(np.zeros((1,24,1)),draws=1,seed=4,block=12)
+        expected = np.tile(innovations.reshape(-1),3)[:24]
+        np.testing.assert_allclose(np.diff(np.r_[0.,np.log(paths[0,0,:,0])]),expected,atol=1e-14)

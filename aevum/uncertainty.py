@@ -83,8 +83,12 @@ class Calibration:
             raise ValueError("calibration and target axes differ")
         rng = np.random.default_rng(seed)
         history = self.innovations.shape[1]
-        starts = rng.integers(0, history - min(block, history) + 1, size=(draws, (steps + block - 1) // block))
-        time = (starts[..., None] + np.arange(block)).reshape(draws, -1)[:, :steps] % history
+        if history == 0:
+            raise ValueError("calibration history must contain annual innovations")
+        effective_block = min(block, history)
+        starts = rng.integers(0, history - effective_block + 1,
+                              size=(draws, (steps + effective_block - 1) // effective_block))
+        time = (starts[..., None] + np.arange(effective_block)).reshape(draws, -1)[:, :steps]
         # Synchronized calendar blocks preserve cross-age and cross-population dependence.
         residual_steps = self.innovations[:, time, :].transpose(1, 0, 2, 3)
         trajectory = np.cumsum(residual_steps, axis=2)
