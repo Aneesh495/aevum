@@ -29,3 +29,8 @@ The historical panel covers 42 countries and 54 years for both published sex ser
 - [Experiment protocol](docs/EXPERIMENT_PLAN.md)
 - [Architecture decisions](docs/adr/README.md)
 - [Contribution guide](docs/CONTRIBUTING.md)
+
+The generated forecast stratum summaries retain the maximum observed absolute
+life-expectancy error and weighted interval score alongside their existing
+means. These descriptive maxima expose isolated high-error outcomes that a
+pooled mean can mask; they are not prediction bounds or new model scores.
