@@ -11,6 +11,7 @@ from statistics import mean
 import numpy as np
 
 from .study import json_atomic
+from .score_diagnostics import summarize_stratum_metrics
 
 
 def _observations(directory: Path):
@@ -118,7 +119,7 @@ def summarize(study: Path, output: Path, *, life_tables: Path, recovery: Path, r
         mode, family, horizon, category, stratum = key
         records.append({"mode": mode, "family": family, "horizon": horizon, "category": category,
                         "stratum": stratum, "n": len(values),
-                        **{metric: mean(row[metric] for row in values) for metric in values[0]}})
+                        **summarize_stratum_metrics(values)})
     _table_csv(output / "strata.csv", records)
     _table_csv(output / "country_errors.csv", [
         {"country": country, "horizon": horizon, "family": family, "count": len(values), "wis_e0": mean(values)}
