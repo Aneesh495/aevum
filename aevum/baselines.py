@@ -8,6 +8,7 @@ from scipy.linalg import solve
 from scipy.optimize import minimize
 
 from .cube import Cube, Float, Population
+from .design_support import design_support
 
 Family = Literal["lee_carter", "count_trend", "apc", "coherent"]
 FAMILIES: tuple[Family, ...] = ("lee_carter", "count_trend", "apc", "coherent")
@@ -119,6 +120,7 @@ def _fit_apc(log_rates: Float, ages: Float, years: Float, future: Float) -> tupl
         "alternative_forecast_log_rate_rmse": float(np.sqrt(np.mean((alternate - log_mean) ** 2))),
         "fitted_log_rate_rmse": float(np.sqrt(np.mean((design @ coef - log_rates.ravel()) ** 2))),
         "training_cells": nt * na,
+        "design_support": design_support(design, np.diag(ridge)),
     }
 
 
