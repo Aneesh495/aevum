@@ -14,7 +14,8 @@ LEVELS = (0.50, 0.80, 0.95)
 def expectancy(ages: tuple[Age, ...], rates: Float) -> Float:
     """Vectorized constant-force e0 recurrence for Monte Carlo arrays."""
     validate_grid(ages)
-    if rates.shape[-1] != len(ages) or not np.isfinite(rates).all() or np.any(rates < 0):
+    rates = np.asarray(rates, dtype=np.float64)
+    if rates.ndim == 0 or rates.size == 0 or rates.shape[-1] != len(ages) or not np.isfinite(rates).all() or np.any(rates < 0):
         raise ValueError("invalid sampled rate or age-grid shape")
     if np.any(rates[..., -1] <= 0):
         raise ValueError("forecast terminal rate must be positive")
@@ -33,7 +34,8 @@ def expectancy(ages: tuple[Age, ...], rates: Float) -> Float:
 
 def survival(ages: tuple[Age, ...], rates: Float) -> Float:
     validate_grid(ages)
-    if rates.shape[-1] != len(ages) or not np.isfinite(rates).all() or np.any(rates < 0):
+    rates = np.asarray(rates, dtype=np.float64)
+    if rates.ndim == 0 or rates.size == 0 or rates.shape[-1] != len(ages) or not np.isfinite(rates).all() or np.any(rates < 0):
         raise ValueError("invalid rate for sampled survival")
     width = np.array([age.width for age in ages[:-1]])
     elapsed = np.cumsum(rates[..., :-1] * width, axis=-1)
@@ -92,7 +94,8 @@ class Calibration:
 
 
 def interval(values: Float, level: float) -> tuple[Float, Float]:
-    if level not in LEVELS or not np.isfinite(values).all() or len(values) == 0:
+    values = np.asarray(values, dtype=np.float64)
+    if level not in LEVELS or values.ndim == 0 or values.size == 0 or not np.isfinite(values).all():
         raise ValueError("invalid predictive draw set or nominal level")
     alpha = (1 - level) / 2
     low, high = np.quantile(values, [alpha, 1 - alpha], axis=0)

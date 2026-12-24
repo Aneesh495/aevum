@@ -74,3 +74,26 @@ class IntervalScoreTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class VectorizedInputContractTests(unittest.TestCase):
+    def test_integer_rates_promote_to_finite_float_results(self):
+        from aevum.ages import Age
+        from aevum.uncertainty import expectancy, survival
+        ages=(Age(0,1),Age(1,None))
+        rates=np.array([[0,1],[1,2]],dtype=np.int64)
+        actual=expectancy(ages,rates)
+        self.assertAlmostEqual(actual[0],2.)
+        self.assertAlmostEqual(actual[1],1.-np.exp(-1)/2)
+        self.assertEqual(survival(ages,rates).dtype,np.float64)
+
+    def test_scalar_and_empty_rate_arrays_fail_explicitly(self):
+        from aevum.ages import Age
+        from aevum.uncertainty import expectancy, survival, interval
+        ages=(Age(0,1),Age(1,None))
+        for bad in (np.array(.2),np.empty((0,2)),np.array([])):
+            for reader in (expectancy,survival):
+                with self.subTest(reader=reader,bad=bad.shape),self.assertRaises(ValueError):
+                    reader(ages,bad)
+        with self.assertRaises(ValueError):
+            interval(np.array(1.),.95)
