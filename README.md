@@ -18,6 +18,8 @@ For the real-data dashboard, see [reproduction and setup](docs/REPRODUCING.md). 
 
 ## Research
 
+Forecast score rows also record positive-rate log RMSE without the historical 1e-12 observation floor, the number of positive observations affected by that floor, and the number of exact zeros. This diagnostic leaves the established protocol score unchanged and reports no positive-rate RMSE when there are no positive observations.
+
 The historical panel covers 42 countries and 54 years for both published sex series. The UN values are modeled historical estimates, while the WHO analysis uses separate vital-registration tabulations. The rolling forecast matrix compares four baselines and two learned alternatives. The best baseline led at each tested horizon. Eight learned transfer comparisons performed worse than their untrained controls. See the [paper](docs/research/THESIS.md), [focused notes](docs/research/README.md), and [build status](docs/BUILD_STATUS.md).
 
 - [Publication receipt and run-linked figures](docs/research/PUBLICATION.json)
