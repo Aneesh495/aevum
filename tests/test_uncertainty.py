@@ -107,3 +107,21 @@ class CalibrationCalendarBlockTests(unittest.TestCase):
         paths = calibration.paths(np.zeros((1,24,1)),draws=1,seed=4,block=12)
         expected = np.tile(innovations.reshape(-1),3)[:24]
         np.testing.assert_allclose(np.diff(np.r_[0.,np.log(paths[0,0,:,0])]),expected,atol=1e-14)
+
+
+class ExtremeLogRatioTests(unittest.TestCase):
+    def test_finite_log_ratio_survives_intermediate_underflow_and_overflow(self):
+        deaths = np.full((1, 12, 2), 1e-250)
+        exposure = np.full_like(deaths, 1e250)
+        # Opposite scale on the second synthetic dimension; no real life-table claim.
+        deaths[..., 1] = 1e250
+        exposure[..., 1] = 1e-250
+        fitted = np.log(deaths) - np.log(exposure)
+        with np.errstate(all="ignore"):
+            calibration = Calibration.from_fit(fitted, deaths, exposure)
+        np.testing.assert_array_equal(calibration.innovations, np.zeros((1, 11, 2)))
+        self.assertTrue(np.isfinite(calibration.paths(np.zeros((1, 2, 2)), draws=2, seed=1)).all())
+        # Ordinary representable ratios retain the original residual arithmetic.
+        ordinary = Calibration.from_fit(np.full((1, 12, 1), -4.),
+                                        np.full((1, 12, 1), 20.), np.full((1, 12, 1), 1000.))
+        np.testing.assert_array_equal(ordinary.innovations, np.zeros((1, 11, 1)))
