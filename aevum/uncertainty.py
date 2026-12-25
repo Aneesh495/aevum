@@ -63,7 +63,14 @@ class Calibration:
             raise ValueError("calibration requires finite nonnegative death counts")
         if not np.isfinite(exposure).all() or np.any(exposure <= 0):
             raise ValueError("calibration requires finite positive exposure")
-        pseudo = np.log(np.where(deaths > 0, deaths, 0.5) / exposure)
+        positive = np.where(deaths > 0, deaths, 0.5)
+        # Preserve the ordinary computation while avoiding intermediate ratio
+        # underflow/overflow for finite synthetic units.
+        with np.errstate(over="ignore", under="ignore", divide="ignore"):
+            ratio = positive / exposure
+        usable = np.isfinite(ratio) & (ratio > 0)
+        pseudo = np.log(np.where(usable, ratio, 1.0))
+        pseudo = np.where(usable, pseudo, np.log(positive) - np.log(exposure))
         residual = pseudo - fitted
         innovations = np.diff(residual, axis=1)
         innovations -= innovations.mean(axis=1, keepdims=True)
