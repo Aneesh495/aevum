@@ -26,3 +26,29 @@ class DesignSupportTests(unittest.TestCase):
         for x,p in [(np.ones((2,2)),np.array([0.,1.])),(np.ones((2,2)),np.array([1.])),
                     (np.array([[np.nan]]),np.ones(1))]:
             with self.subTest(x=x,p=p), self.assertRaises(ValueError): design_support(x,p)
+
+class DesignExtremeTests(unittest.TestCase):
+    def test_large_finite_weighted_design_does_not_overflow(self):
+        report=design_support(np.array([[1e308]]),np.array([1e-300]))
+        self.assertEqual(report["numerical_rank"],1)
+        self.assertEqual(report["ridge_effective_df"],1.0)
+
+    def test_small_and_zero_design_remain_distinct(self):
+        report=design_support(np.array([[1e-300]]),np.array([1e-300]))
+        self.assertEqual(report["numerical_rank"],1)
+        self.assertAlmostEqual(report["ridge_effective_df"]/1e-300,1.0,places=12)
+        report=design_support(np.zeros((2,1)),np.array([1e-300]))
+        self.assertEqual(report["numerical_rank"],0)
+        self.assertEqual(report["ridge_effective_df"],0.0)
+
+    def test_moderate_scaled_spectrum_matches_independent_hat_trace(self):
+        rng=np.random.default_rng(505)
+        for _ in range(32):
+            x=rng.normal(size=(7,4))
+            p=10**rng.uniform(-4,4,size=4)
+            expected=np.trace(x@np.linalg.solve(x.T@x+np.diag(p),x.T))
+            self.assertAlmostEqual(design_support(x,p)["ridge_effective_df"],expected,places=10)
+
+    def test_unrepresentable_weighted_range_is_explicit(self):
+        with self.assertRaisesRegex(ValueError, "dynamic range"):
+            design_support(np.array([[1e308,1e-308]]),np.ones(2))
