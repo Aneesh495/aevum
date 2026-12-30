@@ -114,6 +114,11 @@ def interval(values: Float, level: float) -> tuple[Float, Float]:
 
 
 def interval_score(low: Float, high: Float, truth: Float, level: float) -> Float:
+    # Scores use the same binary64 domain as predictive draws; promote before
+    # subtraction so unsigned counts and signed integer bounds cannot wrap.
+    low = np.asarray(low, dtype=np.float64)
+    high = np.asarray(high, dtype=np.float64)
+    truth = np.asarray(truth, dtype=np.float64)
     if low.shape != high.shape or low.shape != truth.shape or truth.size == 0:
         raise ValueError("interval bounds and outcomes must have identical nonempty support")
     if not np.isfinite(low).all() or not np.isfinite(high).all() or not np.isfinite(truth).all():
@@ -121,7 +126,11 @@ def interval_score(low: Float, high: Float, truth: Float, level: float) -> Float
     if np.any(low > high) or not 0 < level < 1:
         raise ValueError("invalid prediction interval")
     penalty = 2 / (1 - level)
-    return high - low + penalty * (np.maximum(low - truth, 0) + np.maximum(truth - high, 0))
+    with np.errstate(over="ignore", invalid="ignore"):
+        score = high - low + penalty * (np.maximum(low - truth, 0) + np.maximum(truth - high, 0))
+    if not np.isfinite(score).all():
+        raise ValueError("interval score exceeds finite binary64 range")
+    return score
 
 
 def weighted_interval_score(draws: Float, truth: Float) -> Float:

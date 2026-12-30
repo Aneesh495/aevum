@@ -125,3 +125,23 @@ class ExtremeLogRatioTests(unittest.TestCase):
         ordinary = Calibration.from_fit(np.full((1, 12, 1), -4.),
                                         np.full((1, 12, 1), 20.), np.full((1, 12, 1), 1000.))
         np.testing.assert_array_equal(ordinary.innovations, np.zeros((1, 11, 1)))
+
+
+class IntervalScoreArithmeticTests(unittest.TestCase):
+    def test_unsigned_and_signed_intervals_score_in_float_domain(self):
+        # Ordinary unsigned outcomes must not underflow in the inactive tail.
+        low = np.array([10, 10, 10], dtype=np.uint64)
+        high = np.array([20, 20, 20], dtype=np.uint64)
+        truth = np.array([5, 15, 25], dtype=np.uint64)
+        np.testing.assert_array_equal(interval_score(low, high, truth, 0.5),
+                                      np.array([30., 10., 30.]))
+        # Signed integer width would overflow before the score's float penalty.
+        score = interval_score(np.array([-9_000_000_000_000_000_000]),
+                               np.array([9_000_000_000_000_000_000]),
+                               np.array([0]), 0.8)
+        np.testing.assert_allclose(score, [1.8e19], rtol=1e-15)
+
+    def test_unrepresentable_interval_score_is_explicit_failure(self):
+        with np.errstate(all="ignore"):
+            with self.assertRaisesRegex(ValueError, "finite binary64"):
+                interval_score(np.array([-1e308]), np.array([1e308]), np.array([0.]), 0.8)
